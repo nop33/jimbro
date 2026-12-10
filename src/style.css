@@ -245,6 +245,36 @@
     color: white;
   }
 
+  @supports (border-shape: polygon(round 1px, 0 0, 100% 0, 0 100%)) {
+    .card-success {
+      --check-size: 1.5em;
+      --check-gap: 0.25em;
+      --border-width: 1px;
+      --notch-radius: calc(var(--check-size) / 2 + var(--check-gap));
+      --notch-inset: calc(var(--notch-radius) * sqrt(2));
+      border-width: var(--border-width);
+      border-shape: polygon(
+        round var(--notch-radius),
+        0 0,
+        100% 0,
+        100% calc(100% - var(--notch-inset)),
+        calc(100% - var(--notch-inset)) calc(100% - var(--notch-inset) * 2),
+        calc(100% - var(--notch-inset) * 2) calc(100% - var(--notch-inset)),
+        calc(100% - var(--notch-inset)) 100%,
+        0 100%
+      );
+    }
+
+    .card-success::after {
+      top: auto;
+      right: calc(var(--notch-inset) - var(--check-size) / 2 - var(--border-width));
+      bottom: calc(var(--notch-inset) - var(--check-size) / 2 - var(--border-width));
+      width: var(--check-size);
+      height: var(--check-size);
+      font-size: inherit;
+    }
+  }
+
   /* A gymtime card moving up or down (liftCard.ts) passes over its neighbour, so it hides it with an opaque version of
      its own background. */
   .card-lifted {
