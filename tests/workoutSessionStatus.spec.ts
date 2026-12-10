@@ -267,8 +267,6 @@ test.describe('Celebrations', () => {
 
   test('finishing an exercise bursts confetti from its card, then clears it', async ({ page }) => {
     const card = await openWithOneSetLeft(page)
-    // Where the card's corner is when the burst starts, kept on screen like the burst, since logging the set can
-    // scroll the page on a short phone.
     await card.evaluate((element) => {
       new MutationObserver((records, observer) => {
         if (
@@ -278,17 +276,23 @@ test.describe('Celebrations', () => {
         )
           return
         observer.disconnect()
-        const box = element.getBoundingClientRect()
-        const clamp = (value: number, max: number) => Math.min(Math.max(value, 16), max - 16)
-        Reflect.set(window, '__corner', { x: clamp(box.right, innerWidth), y: clamp(box.top, innerHeight) })
+        const onScreenCheckCentreAtBurst = () => {
+          const box = element.getBoundingClientRect()
+          const check = getComputedStyle(element, '::after')
+          const clamp = (value: number, max: number) => Math.min(Math.max(value, 16), max - 16)
+          return {
+            x: clamp(box.left + element.clientLeft + parseFloat(check.left) + parseFloat(check.width) / 2, innerWidth),
+            y: clamp(box.top + element.clientTop + parseFloat(check.top) + parseFloat(check.height) / 2, innerHeight)
+          }
+        }
+        Reflect.set(window, '__checkCentre', onScreenCheckCentreAtBurst())
       }).observe(document.body, { childList: true })
     })
     await card.getByRole('button', { name: 'Finished set' }).click()
 
     await expect(page.locator('.confetti:popover-open .confetti-text')).toHaveText('Exercise done!')
     await expect(page.locator('.confetti-piece').first()).toBeAttached()
-    const corner = await page.evaluate(() => Reflect.get(window, '__corner') as { x: number; y: number })
-    // Every piece starts at the card's top right corner, where its done check appears.
+    const check = await page.evaluate(() => Reflect.get(window, '__checkCentre') as { x: number; y: number })
     const starts = await page.locator('.confetti-piece').evaluateAll((pieces) =>
       pieces.map((piece) => {
         const effect = piece.getAnimations()[0].effect as KeyframeEffect
@@ -299,8 +303,8 @@ test.describe('Celebrations', () => {
       })
     )
     for (const start of starts) {
-      expect(Math.abs(start.x - corner.x)).toBeLessThan(10)
-      expect(Math.abs(start.y - corner.y)).toBeLessThan(10)
+      expect(Math.abs(start.x - check.x)).toBeLessThan(10)
+      expect(Math.abs(start.y - check.y)).toBeLessThan(10)
     }
     // The message fades out with the pieces, and the layer leaves once they have.
     await expect(page.locator('.confetti')).toHaveCount(0)

@@ -157,15 +157,17 @@ const addPiece = (layer: HTMLElement, size: number): HTMLElement => {
   return piece
 }
 
-// The point a burst comes from, kept on screen when the element has scrolled out of view.
-const cornerOf = (element: Element | null): { x: number; y: number } | undefined => {
-  if (!element) return undefined
-  const box = element.getBoundingClientRect()
+const onScreenDoneCheckCentre = (card: Element | null): { x: number; y: number } | undefined => {
+  if (!card) return undefined
+  const box = card.getBoundingClientRect()
+  const check = getComputedStyle(card, '::after')
+  const x = box.left + card.clientLeft + parseFloat(check.left) + parseFloat(check.width) / 2
+  const y = box.top + card.clientTop + parseFloat(check.top) + parseFloat(check.height) / 2
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined
   const clamp = (value: number, max: number) => Math.min(Math.max(value, 16), max - 16)
-  return { x: clamp(box.right, window.innerWidth), y: clamp(box.top, window.innerHeight) }
+  return { x: clamp(x, window.innerWidth), y: clamp(y, window.innerHeight) }
 }
 
-// A finished exercise: a small burst upwards from the corner of its card, where the done check appears.
 export const popConfetti = (text: string, card: Element | null) => {
   playFunnySound()
   const layer = openLayer()
@@ -173,7 +175,7 @@ export const popConfetti = (text: string, card: Element | null) => {
   const animations = [showMessage(layer, text, { holdMs: 1100, stamp: false, festive })]
   if (!reducedMotion()) {
     const height = window.innerHeight
-    const from = cornerOf(card) ?? { x: window.innerWidth / 2, y: height * 0.42 }
+    const from = onScreenDoneCheckCentre(card) ?? { x: window.innerWidth / 2, y: height * 0.42 }
     for (let i = 0; i < 36; i++) {
       const angle = random(-Math.PI * 0.95, -Math.PI * 0.05)
       const speed = random(0.35, 0.8) * height
